@@ -52,4 +52,4 @@ I did not copy code directly. I adjusted and tested everything to make it work p
 5. Honest Gap
 The database write process is not fully optimized.
 Every change rewrites the full database file. This is fine for small data, but for big data it can become slow with the number of cards becoming larger.
-A better approach would be using a native SQLite library with better write performance and support for batching.
+A better approach would be using a native SQLite library with better write performance and support for batching. Also a better design can be implemented too
