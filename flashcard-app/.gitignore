@@ -1,0 +1,4 @@
+node_modules/
+flashcards.db
+*.db-journal
+.env

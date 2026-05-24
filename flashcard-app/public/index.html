@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recall — Flashcard Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #18181a;
+    --surface2: #222225;
+    --border: #2e2e33;
+    --accent: #d4f24e;
+    --accent2: #f2a54e;
+    --danger: #f24e4e;
+    --text: #eeeef0;
+    --muted: #7a7a85;
+    --card-front: #1c1c20;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── LAYOUT ─── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .logo span { color: var(--muted); font-size: 13px; font-family: 'DM Mono', monospace; letter-spacing: 0; }
+
+  .sidebar-section {
+    padding: 20px 24px 12px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .deck-list { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+  .deck-list::-webkit-scrollbar { width: 4px; }
+  .deck-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .deck-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 2px;
+  }
+  .deck-item:hover { background: var(--surface2); }
+  .deck-item.active { background: var(--surface2); border-left: 2px solid var(--accent); padding-left: 12px; }
+
+  .deck-item-info { flex: 1; min-width: 0; }
+  .deck-item-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .deck-item-count { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+  .due-badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 10px;
+    padding: 2px 7px;
+    font-family: 'DM Mono', monospace;
+    min-width: 22px;
+    text-align: center;
+  }
+
+  .btn-new-deck {
+    margin: 12px;
+    padding: 12px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .btn-new-deck:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── MAIN ─── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 32px;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+
+  .topbar-title { font-family: 'DM Serif Display', serif; font-size: 22px; }
+  .topbar-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .topbar-actions { display: flex; gap: 10px; }
+
+  .btn {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #c8e840; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .btn-review { background: var(--accent2); color: #000; }
+  .btn-review:hover { background: #e8953c; transform: translateY(-1px); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ─── CONTENT AREA ─── */
+  .content { flex: 1; overflow-y: auto; padding: 28px 32px; }
+  .content::-webkit-scrollbar { width: 4px; }
+  .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 16px;
+    text-align: center;
+    padding: 40px;
+  }
+  .empty-icon {
+    font-size: 52px;
+    opacity: 0.3;
+    font-family: 'DM Serif Display', serif;
+  }
+  .empty-title { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--muted); }
+  .empty-sub { font-size: 14px; color: var(--muted); max-width: 320px; line-height: 1.6; }
+
+  /* ─── CARDS GRID ─── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .card-item {
+    background: var(--card-front);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-item::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .card-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card-item:hover::before { opacity: 1; }
+
+  .card-face-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+  }
+  .card-front-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .card-back-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #aaaaaf;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+  }
+  .card-sr-info {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .card-actions { display: flex; gap: 6px; }
+
+  /* ─── MODALS ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    margin-bottom: 24px;
+  }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .form-input, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.15s;
+    resize: vertical;
+  }
+  .form-input:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .form-textarea { min-height: 90px; }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* ─── REVIEW MODE ─── */
+  .review-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 40px;
+    gap: 24px;
+  }
+
+  .review-progress {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .flashcard {
+    width: 100%;
+    max-width: 560px;
+    height: 300px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+
+  .flashcard-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .flashcard-face.back {
+    transform: rotateY(180deg);
+    background: var(--surface2);
+    border-color: var(--accent);
+  }
+
+  .face-label {
+    position: absolute;
+    top: 20px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-weight: 700;
+  }
+
+  .face-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(18px, 3vw, 26px);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .flashcard-hint {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .review-buttons {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .btn-rating {
+    flex: 1;
+    padding: 14px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: transparent;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-rating span { font-size: 10px; font-weight: 400; color: var(--muted); }
+  .btn-rating:hover { transform: translateY(-2px); }
+  .btn-forgot { color: var(--danger); }
+  .btn-forgot:hover { border-color: var(--danger); background: rgba(242,78,78,0.08); }
+  .btn-hard { color: var(--accent2); }
+  .btn-hard:hover { border-color: var(--accent2); background: rgba(242,165,78,0.08); }
+  .btn-easy { color: var(--accent); }
+  .btn-easy:hover { border-color: var(--accent); background: rgba(212,242,78,0.08); }
+
+  .hidden { display: none !important; }
+
+  .review-done {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .review-done-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    color: var(--accent);
+  }
+  .review-done-sub { color: var(--muted); font-size: 14px; }
+
+  /* ─── STATS BAR ─── */
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .stat-item { display: flex; flex-direction: column; gap: 2px; }
+  .stat-value { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; color: var(--accent); }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    animation: slideUp 0.2s ease;
+    max-width: 320px;
+  }
+  .toast.success { border-color: var(--accent); color: var(--accent); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+
+  .no-cards-review {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Edit deck icon */
+  .deck-item-actions { display: none; gap: 4px; }
+  .deck-item:hover .deck-item-actions { display: flex; }
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); }
+  .icon-btn.del:hover { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">Recall <span>flashcard studio</span></div>
+    </div>
+    <div class="sidebar-section">Your Decks</div>
+    <div class="deck-list" id="deckList"></div>
+    <button class="btn-new-deck" onclick="openNewDeckModal()">+ New Deck</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div id="welcomeScreen" class="content">
+      <div class="empty">
+        <div class="empty-icon">⌗</div>
+        <div class="empty-title">No deck selected</div>
+        <div class="empty-sub">Create a deck on the left, or select one to start adding flashcards.</div>
+      </div>
+    </div>
+
+    <div id="deckScreen" class="hidden" style="display:flex;flex-direction:column;height:100%;overflow:hidden;">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title" id="deckTitle"></div>
+          <div class="topbar-desc" id="deckDesc"></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-review" id="btnReview" onclick="startReview()">Review Due</button>
+          <button class="btn btn-primary" onclick="openNewCardModal()">+ Add Card</button>
+        </div>
+      </div>
+      <div class="stats-bar" id="statsBar"></div>
+      <div class="content" id="cardsContent"></div>
+    </div>
+
+    <div id="reviewScreen" class="hidden" style="display:flex;flex-direction:column;height:100%;overflow:hidden;">
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Review Mode</div>
+          <div class="topbar-desc" id="reviewDeckName"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="exitReview()">✕ Exit Review</button>
+      </div>
+      <div class="review-container" id="reviewContainer"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="deckModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title" id="deckModalTitle">New Deck</div>
+    <div class="form-group">
+      <label class="form-label">Deck Name</label>
+      <input class="form-input" id="deckNameInput" placeholder="e.g. Biology Chapter 3" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optional)</label>
+      <input class="form-input" id="deckDescInput" placeholder="What is this deck about?" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDeck()">Save Deck</button>
+    </div>
+  </div>
+</div>
+
+<div id="cardModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title" id="cardModalTitle">New Card</div>
+    <div class="form-group">
+      <label class="form-label">Front (Question)</label>
+      <textarea class="form-textarea" id="cardFrontInput" placeholder="What is the question or term?"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Back (Answer)</label>
+      <textarea class="form-textarea" id="cardBackInput" placeholder="What is the answer or definition?"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let decks = [];
+let currentDeckId = null;
+let currentCards = [];
+let editingDeckId = null;
+let editingCardId = null;
+let reviewQueue = [];
+let reviewIndex = 0;
+let reviewCardFlipped = false;
+
+const $ = id => document.getElementById(id);
+
+// ─── API ───────────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ─── INIT ───────────────────────────────────────────────────────────────────
+async function init() {
+  await loadDecks();
+}
+
+async function loadDecks() {
+  decks = await api('GET', '/decks');
+  renderSidebar();
+  if (currentDeckId) {
+    const still = decks.find(d => d.id === currentDeckId);
+    if (still) loadDeck(currentDeckId);
+  }
+}
+
+// ─── SIDEBAR ───────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const list = $('deckList');
+  if (!decks.length) {
+    list.innerHTML = '<div style="padding:12px 14px;font-size:13px;color:var(--muted)">No decks yet</div>';
+    return;
+  }
+  list.innerHTML = decks.map(d => {
+    const dueCount = d.due_count ?? '';
+    return `
+    <div class="deck-item ${d.id === currentDeckId ? 'active' : ''}" onclick="loadDeck(${d.id})">
+      <div class="deck-item-info">
+        <div class="deck-item-name">${esc(d.name)}</div>
+        <div class="deck-item-count">${d.card_count} card${d.card_count != 1 ? 's' : ''}</div>
+      </div>
+      <div class="deck-item-actions">
+        <button class="icon-btn" onclick="event.stopPropagation();openEditDeckModal(${d.id})" title="Edit">✎</button>
+        <button class="icon-btn del" onclick="event.stopPropagation();deleteDeck(${d.id})" title="Delete">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── LOAD DECK ─────────────────────────────────────────────────────────────
+async function loadDeck(deckId) {
+  currentDeckId = deckId;
+  const deck = decks.find(d => d.id === deckId);
+  if (!deck) return;
+
+  showScreen('deck');
+  $('deckTitle').textContent = deck.name;
+  $('deckDesc').textContent = deck.description || 'No description';
+
+  currentCards = await api('GET', `/decks/${deckId}/cards`);
+  const due = await api('GET', `/decks/${deckId}/due`);
+
+  renderStatsBar(currentCards, due.length);
+  renderCards(currentCards);
+  $('btnReview').textContent = `Review Due (${due.length})`;
+  $('btnReview').disabled = due.length === 0;
+
+  renderSidebar();
+}
+
+function renderStatsBar(cards, dueCount) {
+  const mastered = cards.filter(c => c.repetitions >= 3).length;
+  const bar = $('statsBar');
+  bar.innerHTML = `
+    <div class="stat-item">
+      <div class="stat-value">${cards.length}</div>
+      <div class="stat-label">Total Cards</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" style="color:var(--accent2)">${dueCount}</div>
+      <div class="stat-label">Due Now</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">${mastered}</div>
+      <div class="stat-label">Mastered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" style="color:var(--muted)">${cards.length - mastered - dueCount > 0 ? cards.length - mastered - dueCount : 0}</div>
+      <div class="stat-label">Upcoming</div>
+    </div>
+  `;
+}
+
+function renderCards(cards) {
+  const content = $('cardsContent');
+  if (!cards.length) {
+    content.innerHTML = `<div class="empty" style="height:auto;padding:60px 0">
+      <div class="empty-icon">∅</div>
+      <div class="empty-title">No cards yet</div>
+      <div class="empty-sub">Click "Add Card" to add your first flashcard to this deck.</div>
+    </div>`;
+    return;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  content.innerHTML = `<div class="cards-grid">${cards.map(c => {
+    const isDue = c.due_date <= now;
+    const daysUntil = Math.ceil((c.due_date - now) / 86400);
+    const srInfo = c.repetitions === 0
+      ? 'New'
+      : isDue ? '⚡ Due' : `Next: ${daysUntil}d`;
+    return `
+    <div class="card-item">
+      <div>
+        <div class="card-face-label">Front</div>
+        <div class="card-front-text">${esc(c.front)}</div>
+      </div>
+      <div>
+        <div class="card-face-label">Back</div>
+        <div class="card-back-text">${esc(c.back)}</div>
+      </div>
+      <div class="card-footer">
+        <div class="card-sr-info">${srInfo}</div>
+        <div class="card-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openEditCardModal(${c.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCard(${c.id})">Del</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ─── REVIEW MODE ───────────────────────────────────────────────────────────
+async function startReview() {
+  const due = await api('GET', `/decks/${currentDeckId}/due`);
+  if (!due.length) { showToast('No cards due for review!', 'error'); return; }
+
+  reviewQueue = due;
+  reviewIndex = 0;
+  reviewCardFlipped = false;
+
+  const deck = decks.find(d => d.id === currentDeckId);
+  $('reviewDeckName').textContent = deck?.name ?? '';
+  showScreen('review');
+  renderReviewCard();
+}
+
+function renderReviewCard() {
+  const container = $('reviewContainer');
+  if (reviewIndex >= reviewQueue.length) {
+    container.innerHTML = `
+      <div class="review-done">
+        <div class="review-done-title">All done! ✦</div>
+        <div class="review-done-sub">You reviewed ${reviewQueue.length} card${reviewQueue.length !== 1 ? 's' : ''}.</div>
+        <button class="btn btn-primary" onclick="exitReview()">Back to Deck</button>
+      </div>`;
+    return;
+  }
+
+  const card = reviewQueue[reviewIndex];
+  container.innerHTML = `
+    <div class="review-progress">${reviewIndex + 1} / ${reviewQueue.length}</div>
+    <div class="flashcard" id="reviewCard" onclick="flipCard()">
+      <div class="flashcard-inner">
+        <div class="flashcard-face front">
+          <div class="face-label">Question</div>
+          <div class="face-text">${esc(card.front)}</div>
+        </div>
+        <div class="flashcard-face back">
+          <div class="face-label">Answer</div>
+          <div class="face-text">${esc(card.back)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-hint" id="flipHint">Click card to reveal answer</div>
+    <div class="review-buttons hidden" id="reviewBtns">
+      <button class="btn-rating btn-forgot" onclick="submitRating(1)">
+        ✗ Forgot <span>Reset interval</span>
+      </button>
+      <button class="btn-rating btn-hard" onclick="submitRating(2)">
+        ∼ Hard <span>Slightly slower</span>
+      </button>
+      <button class="btn-rating btn-easy" onclick="submitRating(3)">
+        ✓ Easy <span>Faster next time</span>
+      </button>
+    </div>`;
+}
+
+function flipCard() {
+  if (reviewCardFlipped) return;
+  reviewCardFlipped = true;
+  document.getElementById('reviewCard').classList.add('flipped');
+  $('flipHint').classList.add('hidden');
+  $('reviewBtns').classList.remove('hidden');
+}
+
+async function submitRating(rating) {
+  const card = reviewQueue[reviewIndex];
+  await api('POST', `/cards/${card.id}/review`, { rating });
+  reviewIndex++;
+  reviewCardFlipped = false;
+  renderReviewCard();
+}
+
+function exitReview() {
+  showScreen('deck');
+  loadDeck(currentDeckId);
+}
+
+// ─── DECK MODALS ───────────────────────────────────────────────────────────
+function openNewDeckModal() {
+  editingDeckId = null;
+  $('deckModalTitle').textContent = 'New Deck';
+  $('deckNameInput').value = '';
+  $('deckDescInput').value = '';
+  $('deckModal').classList.remove('hidden');
+  setTimeout(() => $('deckNameInput').focus(), 100);
+}
+
+function openEditDeckModal(deckId) {
+  const deck = decks.find(d => d.id === deckId);
+  if (!deck) return;
+  editingDeckId = deckId;
+  $('deckModalTitle').textContent = 'Edit Deck';
+  $('deckNameInput').value = deck.name;
+  $('deckDescInput').value = deck.description;
+  $('deckModal').classList.remove('hidden');
+}
+
+async function saveDeck() {
+  const name = $('deckNameInput').value.trim();
+  const description = $('deckDescInput').value.trim();
+  if (!name) { showToast('Please enter a deck name', 'error'); return; }
+  try {
+    if (editingDeckId) {
+      await api('PUT', `/decks/${editingDeckId}`, { name, description });
+    } else {
+      await api('POST', '/decks', { name, description });
+    }
+    closeModals();
+    await loadDecks();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function deleteDeck(deckId) {
+  const deck = decks.find(d => d.id === deckId);
+  if (!confirm(`Delete deck "${deck?.name}"? This will also delete all its cards.`)) return;
+  await api('DELETE', `/decks/${deckId}`);
+  if (currentDeckId === deckId) {
+    currentDeckId = null;
+    showScreen('welcome');
+  }
+  await loadDecks();
+}
+
+// ─── CARD MODALS ───────────────────────────────────────────────────────────
+function openNewCardModal() {
+  editingCardId = null;
+  $('cardModalTitle').textContent = 'New Card';
+  $('cardFrontInput').value = '';
+  $('cardBackInput').value = '';
+  $('cardModal').classList.remove('hidden');
+  setTimeout(() => $('cardFrontInput').focus(), 100);
+}
+
+function openEditCardModal(cardId) {
+  const card = currentCards.find(c => c.id === cardId);
+  if (!card) return;
+  editingCardId = cardId;
+  $('cardModalTitle').textContent = 'Edit Card';
+  $('cardFrontInput').value = card.front;
+  $('cardBackInput').value = card.back;
+  $('cardModal').classList.remove('hidden');
+}
+
+async function saveCard() {
+  const front = $('cardFrontInput').value.trim();
+  const back = $('cardBackInput').value.trim();
+  if (!front || !back) { showToast('Both front and back are required', 'error'); return; }
+  try {
+    if (editingCardId) {
+      await api('PUT', `/cards/${editingCardId}`, { front, back });
+    } else {
+      await api('POST', `/decks/${currentDeckId}/cards`, { front, back });
+    }
+    closeModals();
+    await loadDeck(currentDeckId);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function deleteCard(cardId) {
+  if (!confirm('Delete this card?')) return;
+  await api('DELETE', `/cards/${cardId}`);
+  await loadDeck(currentDeckId);
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────────────────
+function closeModals() {
+  $('deckModal').classList.add('hidden');
+  $('cardModal').classList.add('hidden');
+}
+
+function showScreen(name) {
+  $('welcomeScreen').classList.add('hidden');
+  $('deckScreen').classList.add('hidden');
+  $('reviewScreen').classList.add('hidden');
+  if (name === 'welcome') $('welcomeScreen').classList.remove('hidden');
+  else if (name === 'deck') { $('deckScreen').classList.remove('hidden'); $('deckScreen').style.display = 'flex'; }
+  else if (name === 'review') { $('reviewScreen').classList.remove('hidden'); $('reviewScreen').style.display = 'flex'; }
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(() => el.remove(), 3000);
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModals();
+  if (e.key === ' ' && $('reviewScreen') && !$('reviewScreen').classList.contains('hidden')) {
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModals(); });
+});
+
+init();
+</script>
+</body>
+</html>
